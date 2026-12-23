@@ -4,18 +4,26 @@ GO WABLAST desktop is a Wails v2 shell around the existing GOWA Go service.
 
 ## Runtime design
 
-- Wails owns the native Windows window.
-- Wails uses Microsoft Edge WebView2 on Windows; it does not bundle or launch Google Chrome.
+- Wails owns the native Windows window and uses Microsoft Edge WebView2; Google Chrome and Electron are not used.
 - The desktop process starts the companion `whatsapp.exe rest` service bound to `127.0.0.1` on an available local port.
-- The companion service is installed with Hidden and System file attributes and starts without a separate console window. Users launch only `GO WABLAST.exe` from the Start menu or desktop shortcut.
-- The GOWA dashboard remains served by the existing backend and is displayed inside the WebView2 window. In desktop mode, its downloaded dashboard wordmark and document title are changed to GO WABLAST; the temporary Wails loading header and footer are hidden once the dashboard loads, avoiding duplicate branding.
-- User data and SQLite files live under the current user's config directory in `GO WABLAST/storages`; they are not written beside the installed binaries.
+- The companion backend is hidden and runs without a separate console window. Users launch only GO WABLAST.
+- The existing dashboard is displayed inside WebView2. Desktop mode changes its branding to GO WABLAST and hides the temporary shell header/footer after load.
+- User data and SQLite files live under `%APPDATA%\\GO WABLAST`; upgrades replace application binaries only and do not remove user data or WhatsApp sessions.
+
+## Stable desktop auto update
+
+- At startup, GO WABLAST can check the latest non-draft, non-prerelease GitHub Stable Release. Automatic checks can be turned off; users can also check manually.
+- When an update is available, the app shows Update now / Later. Installation requires explicit confirmation.
+- The updater downloads the versioned Inno Setup installer and its SHA-256 file over HTTPS. It refuses to run if the checksum is missing or does not match.
+- The installer closes the running app during upgrade and restarts it afterward. Its file list only replaces GO WABLAST.exe and whatsapp.exe; it does not touch `%APPDATA%\\GO WABLAST`, sessions, settings, or logs.
+- A tag such as `v0.2.0` triggers a Windows build, checksum generation, and publication of a Stable GitHub Release.
+- SHA-256 protects against accidental corruption and mismatched assets; it is not a substitute for Authenticode code signing. Code signing is recommended before broad public distribution.
+
+The existing `APP_UI_AUTO_UPDATE=true` dashboard updater is separate from the Wails desktop binary updater.
 
 ## Local development
 
-Install Go, Node.js (only needed if replacing the static shell frontend), Wails CLI v2, and the Microsoft Edge WebView2 Runtime.
-
-From the repository root:
+Install Go, Wails CLI v2, and the Microsoft Edge WebView2 Runtime.
 
 ```powershell
 cd src
@@ -25,20 +33,6 @@ go mod tidy
 wails dev
 ```
 
-For a release build, build the backend executable first and place it beside the Wails executable:
-
-```powershell
-cd src
-go build -trimpath -ldflags="-s -w" -o ..\\dist\\windows\\whatsapp.exe .
-cd ..\\desktop
-wails build -clean -platform windows/amd64
-Copy-Item build\\bin\\GO WABLAST.exe ..\\dist\\windows\\
-```
-
-The GitHub Actions workflow builds the Windows x64 application and packages it with Inno Setup. The installer includes Microsoft's WebView2 Evergreen bootstrapper so it can install the runtime if it is missing.
-
 ## Data and troubleshooting
 
-The desktop wrapper writes backend logs to `%APPDATA%\\GO WABLAST\\backend.log`. The WhatsApp session databases are stored under `%APPDATA%\\GO WABLAST\\storages`. Back up this directory before reinstalling Windows or moving to another computer.
-
-The first start may take longer because the backend may download the GOWA dashboard release. The backend listens only on loopback; it is not exposed to the LAN.
+Backend logs are stored at `%APPDATA%\\GO WABLAST\\backend.log`; WhatsApp session databases are under `%APPDATA%\\GO WABLAST\\storages`. Back up this directory before reinstalling Windows or moving to another computer.
