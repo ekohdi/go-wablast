@@ -1,0 +1,9 @@
+{
+  "name": "go-wablast-desktop",
+  "outputfilename": "GO WABLAST",
+  "frontend:dir": "frontend/dist",
+  "author": {
+    "name": "GO WABLAST",
+    "email": ""
+  }
+}
