@@ -29,7 +29,7 @@ type App struct {
 	mu           sync.RWMutex
 	backend      *exec.Cmd
 	backendDone  chan error
-	dashboardURL string
+	backendURL   string
 	startError   string
 	dataDir      string
 }
@@ -61,11 +61,14 @@ func (a *App) shutdown(context.Context) {
 	}
 }
 
-func (a *App) GetDashboardURL() string {
+func (a *App) GetBackendURL() string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	return a.dashboardURL
+	return a.backendURL
 }
+
+// Kept for compatibility with the original desktop shell bridge.
+func (a *App) GetDashboardURL() string { return a.GetBackendURL() }
 
 func (a *App) GetStartupError() string {
 	a.mu.RLock()
@@ -113,8 +116,10 @@ func (a *App) startBackend() error {
 	cmd.Env = append(os.Environ(),
 		"APP_HOST=127.0.0.1",
 		"APP_PORT="+strconv.Itoa(port),
-		"APP_UI_ENABLED=true",
-		"APP_UI_AUTO_UPDATE=true",
+		// The desktop ships its own UI; keep the GOWA API service but
+		// disable the separately downloaded GOWA dashboard.
+		"APP_UI_ENABLED=false",
+		"APP_UI_AUTO_UPDATE=false",
 		"APP_TIMEZONE=Asia/Jakarta",
 	)
 	logFile, err := os.OpenFile(filepath.Join(dataDir, "backend.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -161,7 +166,7 @@ func (a *App) startBackend() error {
 			_ = resp.Body.Close()
 			if resp.StatusCode < 500 {
 				a.mu.Lock()
-				a.dashboardURL = baseURL + "/"
+				a.backendURL = baseURL
 				a.mu.Unlock()
 				return nil
 			}
