@@ -54,14 +54,14 @@ jobs:
 
       - name: Set up Wails
         shell: pwsh
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.2
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
 
       - name: Build Wails desktop app
         working-directory: desktop
         shell: pwsh
         run: |
           go mod tidy
-          wails build -clean -platform windows/amd64
+          wails build -clean -webview2 embed -platform windows/amd64
           Copy-Item "build/bin/GO WABLAST.exe" "../dist/windows/GO WABLAST.exe"
 
       - name: Download WebView2 Evergreen Bootstrapper
