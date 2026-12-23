@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -20,7 +21,6 @@ import (
 
 const (
 	releaseAPI = "https://api.github.com/repos/ekohdi/go-wablast/releases/latest"
-	releaseRepo = "https://github.com/ekohdi/go-wablast"
 )
 
 type ReleaseInfo struct {
@@ -105,14 +105,17 @@ func (a *App) DownloadAndInstallUpdate() error {
 	tag := status.LatestVersion
 	installerName := "GO-WABLAST-Setup-" + tag + "-x64.exe"
 	assets := make(map[string]string)
-	req, _ := http.NewRequest(http.MethodGet, releaseAPI, nil)
+	req, err := http.NewRequest(http.MethodGet, releaseAPI, nil)
+	if err != nil { return err }
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := (&http.Client{Timeout: 12 * time.Second}).Do(req)
 	if err != nil { return err }
+	if resp.StatusCode != http.StatusOK { resp.Body.Close(); return fmt.Errorf("GitHub Releases mengembalikan status %s", resp.Status) }
 	var release ReleaseInfo
 	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&release)
 	resp.Body.Close()
 	if decodeErr != nil { return decodeErr }
+	if release.TagName == "" || release.Prerelease || release.Draft || strings.TrimPrefix(release.TagName, "v") != status.LatestVersion { return errors.New("rilis Stable berubah saat proses pembaruan; periksa kembali") }
 	for _, asset := range release.Assets { assets[asset.Name] = asset.BrowserDownloadURL }
 	installerURL, ok := assets[installerName]
 	if !ok { return fmt.Errorf("installer %s belum tersedia pada GitHub Release", installerName) }
@@ -141,20 +144,24 @@ func (a *App) DownloadAndInstallUpdate() error {
 	return nil
 }
 
-func downloadFile(url, destination string) error {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+func downloadFile(downloadURL, destination string) error {
+	parsed, err := url.Parse(downloadURL)
+	if err != nil || parsed.Scheme != "https" || parsed.Host != "github.com" { return errors.New("alamat unduhan GitHub tidak valid") }
+	req, err := http.NewRequest(http.MethodGet, downloadURL, nil)
 	if err != nil { return err }
-	client := &http.Client{Timeout: 2 * time.Minute}
+	client := &http.Client{Timeout: 2 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error { if req.URL.Scheme != "https" { return errors.New("redirect unduhan non-HTTPS ditolak") }; if len(via) >= 10 { return errors.New("terlalu banyak redirect unduhan") }; return nil }}
 	resp, err := client.Do(req)
 	if err != nil { return err }
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK { return fmt.Errorf("server mengembalikan %s", resp.Status) }
 	file, err := os.OpenFile(destination, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil { return err }
-	_, copyErr := io.Copy(file, io.LimitReader(resp.Body, 500<<20))
+	written, copyErr := io.Copy(file, io.LimitReader(resp.Body, (500<<20)+1))
 	closeErr := file.Close()
 	if copyErr != nil { return copyErr }
-	return closeErr
+	if closeErr != nil { return closeErr }
+	if written > 500<<20 { _ = os.Remove(destination); return errors.New("ukuran installer melebihi batas 500 MB") }
+	return nil
 }
 
 func readExpectedChecksum(path string) (string, error) {
@@ -181,15 +188,13 @@ func fileSHA256(path string) (string, error) {
 
 func isNewerVersion(candidate, current string) bool {
 	parse := func(value string) ([]int, bool) {
-		value = strings.TrimPrefix(strings.TrimSpace(value), "v")
+		value = strings.TrimSpace(strings.TrimPrefix(value, "v"))
 		parts := strings.Split(value, ".")
 		if len(parts) != 3 { return nil, false }
 		result := make([]int, 3)
 		for i, part := range parts {
-			for j, r := range part {
-				if r < '0' || r > '9' { part = part[:j]; break }
-			}
 			if part == "" { return nil, false }
+			for _, r := range part { if r < '0' || r > '9' { return nil, false } }
 			n, err := strconv.Atoi(part)
 			if err != nil { return nil, false }
 			result[i] = n
