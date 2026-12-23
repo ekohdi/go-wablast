@@ -406,11 +406,11 @@ func applyDesktopBranding(content []byte) []byte {
 	const script = `<script id="go-wablast-desktop-branding">
 (() => {
   const apply = () => {
-    document.title = "GO WABLAST";
+    if (document.title !== "GO WABLAST") document.title = "GO WABLAST";
     document.querySelectorAll('img[alt="gowa logo"]').forEach((logo) => {
-      logo.hidden = true;
+      if (!logo.hidden) logo.hidden = true;
       const label = logo.parentElement?.querySelector("span");
-      if (label) label.textContent = "GO WABLAST";
+      if (label && label.textContent !== "GO WABLAST") label.textContent = "GO WABLAST";
     });
   };
   apply();
