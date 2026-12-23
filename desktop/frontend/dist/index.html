@@ -3,30 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>GO WABLAST</title>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <main class="shell">
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark">W</span><div><strong>GO WABLAST</strong><small>WhatsApp Business Workspace</small></div></div>
-      <div class="status"><i></i><span id="status">Menyiapkan layanan lokal…</span></div>
-    </header>
-    <section id="loading" class="loading">
-      <div class="spinner"></div>
-      <h1>Menyiapkan GO WABLAST</h1>
-      <p>Menjalankan mesin WhatsApp secara lokal. Proses pertama dapat memerlukan waktu lebih lama.</p>
-    </section>
-    <section id="error" class="error" hidden>
-      <h1>Layanan belum dapat dijalankan</h1>
-      <p id="error-message"></p>
-      <p class="hint">Periksa log backend di folder data pengguna, lalu mulai ulang aplikasi.</p>
-      <button onclick="location.reload()">Coba lagi</button>
-    </section>
-    <iframe id="dashboard" title="GO WABLAST Dashboard" hidden></iframe>
-    <footer><span>Berjalan di perangkat ini</span><span>Wails · Go · Microsoft WebView2</span></footer>
-  </main>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">W</div><div><strong>GO WABLAST</strong><span>WhatsApp Workspace</span></div></div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav id="navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>Ringkasan</button>
+        <div class="nav-caption">WHATSAPP</div>
+        <button class="nav-item" data-page="accounts"><span class="nav-icon">▣</span>Akun WhatsApp</button>
+        <button class="nav-item" data-page="chats"><span class="nav-icon">▤</span>Pesan & Chat</button>
+        <button class="nav-item" data-page="contacts"><span class="nav-icon">♙</span>Kontak</button>
+        <div class="nav-caption">PEMASARAN</div>
+        <button class="nav-item" data-page="blast"><span class="nav-icon">➤</span>Blast Pesan</button>
+        <button class="nav-item" data-page="campaigns"><span class="nav-icon">◷</span>Kampanye Terjadwal</button>
+        <button class="nav-item" data-page="automation"><span class="nav-icon">✧</span>Auto Reply & Chatbot</button>
+        <div class="nav-caption">MANAJEMEN</div>
+        <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span>Laporan</button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Pengaturan</button>
+        <button class="nav-item" data-page="updates"><span class="nav-icon">⇧</span>Pembaruan Aplikasi</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="service-card"><span class="service-dot" id="service-dot"></span><div><b id="service-state">Menyiapkan layanan</b><small>Mesin WhatsApp lokal</small></div></div>
+        <div class="sidebar-foot">GO WABLAST <span>Desktop 0.1.0</span></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">GO WABLAST / <span id="crumb">RINGKASAN</span></div><h1 id="page-title">Ringkasan</h1></div>
+        <div class="top-actions"><div class="connection"><i id="connection-dot"></i><span id="connection-label">Menghubungkan…</span></div><div class="avatar">GW</div></div>
+      </header>
+      <section class="content" id="page-content">
+        <div class="welcome"><div><div class="eyebrow green">WORKSPACE ANDA</div><h2>Selamat datang di GO WABLAST</h2><p>Kelola komunikasi WhatsApp dan aktivitas pemasaran dari satu tempat.</p></div><div class="welcome-mark">W</div></div>
+        <div class="section-head"><div><h3>Ikhtisar</h3><p>Ringkasan aktivitas workspace Anda.</p></div><span class="date-pill">● Data lokal</span></div>
+        <div class="stats">
+          <article class="stat-card"><div class="stat-top"><span>Akun WhatsApp</span><b class="stat-icon">▣</b></div><strong>—</strong><small>Menunggu integrasi API</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Pesan terkirim</span><b class="stat-icon">➤</b></div><strong>—</strong><small>Menunggu integrasi API</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Kontak tersimpan</span><b class="stat-icon">♙</b></div><strong>—</strong><small>Menunggu integrasi API</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Kampanye aktif</span><b class="stat-icon">◷</b></div><strong>—</strong><small>Menunggu integrasi API</small></article>
+        </div>
+        <div class="dashboard-grid">
+          <article class="panel"><div class="panel-head"><div><h3>Mulai gunakan GO WABLAST</h3><p>Langkah awal untuk menyiapkan workspace.</p></div><span class="tag">PANDUAN</span></div>
+            <div class="steps"><div class="step"><span>1</span><div><b>Hubungkan akun WhatsApp</b><small>Tambahkan perangkat dan pindai kode QR.</small></div><button data-go="accounts">Buka</button></div><div class="step"><span>2</span><div><b>Kelola daftar kontak</b><small>Siapkan kontak untuk percakapan dan kampanye.</small></div><button data-go="contacts">Buka</button></div><div class="step"><span>3</span><div><b>Buat pesan pertama</b><small>Susun pesan dan atur penerimanya.</small></div><button data-go="blast">Buka</button></div></div>
+          </article>
+          <article class="panel backend-panel"><div class="panel-head"><div><h3>Status sistem</h3><p>Koneksi layanan pada perangkat ini.</p></div><span class="live-pill"><i></i> LOKAL</span></div>
+            <div class="system-row"><span>Desktop</span><b><i class="ok-dot"></i> Berjalan</b></div><div class="system-row"><span>Mesin WhatsApp</span><b id="backend-status">Memeriksa…</b></div><div class="system-row"><span>Mode koneksi</span><b>127.0.0.1</b></div><div class="system-row"><span>Penyimpanan</span><b>Perangkat ini</b></div>
+            <div class="note">Data dan sesi WhatsApp disimpan secara lokal di komputer Anda.</div>
+          </article>
+        </div>
+        <div class="notice"><span>✦</span><div><b>Antarmuka GO WABLAST baru</b><p>Fondasi tampilan mandiri sudah aktif. Integrasi setiap menu dengan API GOWA akan dikerjakan bertahap tanpa mengubah mesin inti.</p></div></div>
+      </section>
+      <footer class="main-footer"><span>© 2026 GO WABLAST</span><span>Dirancang untuk Windows · Wails + WebView2</span></footer>
+    </main>
+  </div>
+  <section class="startup" id="startup" hidden><div class="startup-logo">W</div><div class="loader"></div><h2>Menyiapkan GO WABLAST</h2><p>Menjalankan layanan WhatsApp lokal…</p></section>
+  <section class="fatal" id="fatal" hidden><div class="startup-logo">W</div><h2>Layanan belum dapat dijalankan</h2><p id="fatal-message"></p><button onclick="location.reload()">Coba lagi</button></section>
   <script src="/app.js"></script>
 </body>
 </html>
