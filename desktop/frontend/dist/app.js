@@ -1,28 +1,9 @@
-const statusText = document.getElementById("status");
-const loading = document.getElementById("loading");
-const errorPanel = document.getElementById("error");
-const dashboard = document.getElementById("dashboard");
-
-async function boot() {
-  try {
-    if (!window.go?.main?.App) throw new Error("Bridge Wails tidak tersedia. Jalankan aplikasi desktop GO WABLAST.");
-    const app = window.go.main.App;
-    const url = await app.GetDashboardURL();
-    if (url) {
-      dashboard.src = url;
-      dashboard.hidden = false;
-      loading.hidden = true;
-      statusText.textContent = "Layanan lokal aktif";
-      return;
-    }
-    const message = await app.GetStartupError();
-    if (message) throw new Error(message);
-    setTimeout(boot, 600);
-  } catch (err) {
-    loading.hidden = true;
-    errorPanel.hidden = false;
-    document.getElementById("error-message").textContent = err?.message || String(err);
-    statusText.textContent = "Perlu perhatian";
-  }
-}
-window.addEventListener("DOMContentLoaded", boot);
+const statusText=document.getElementById("status"),loading=document.getElementById("loading"),errorPanel=document.getElementById("error"),dashboard=document.getElementById("dashboard"),shell=document.querySelector(".shell"),updateBanner=document.getElementById("update-banner"),updateTitle=document.getElementById("update-title"),updateMessage=document.getElementById("update-message"),autoCheck=document.getElementById("auto-check"),versionLabel=document.getElementById("version-label");
+let appBridge;
+dashboard.addEventListener("load",()=>{shell.classList.add("dashboard-ready");loading.hidden=true;statusText.textContent="Layanan lokal aktif";});
+async function refreshUpdates(showCurrent=false){if(!appBridge)return;const button=document.getElementById("check-updates-floating")||document.getElementById("check-updates");button.disabled=true;button.textContent="Memeriksa…";try{const result=await appBridge.CheckForUpdates();if(result.available){updateTitle.textContent=`Versi ${result.latestVersion} tersedia`;updateMessage.textContent="Pembaruan Stable siap diunduh. Data dan sesi WhatsApp tetap disimpan.";updateBanner.hidden=false;document.getElementById("update-now").hidden=false;document.getElementById("update-later").textContent="Nanti";}else{updateBanner.hidden=true;if(showCurrent){updateTitle.textContent="GO WABLAST sudah terbaru";updateMessage.textContent=`Versi Stable ${result.currentVersion} sudah terpasang.`;updateBanner.hidden=false;document.getElementById("update-now").hidden=true;document.getElementById("update-later").textContent="Tutup";}}}catch(err){if(showCurrent){updateTitle.textContent="Pemeriksaan pembaruan gagal";updateMessage.textContent=err?.message||String(err);updateBanner.hidden=false;document.getElementById("update-now").hidden=true;document.getElementById("update-later").textContent="Tutup";}}finally{button.disabled=false;button.textContent="Periksa update";}}
+async function installUpdate(){if(!confirm("Unduh dan pasang pembaruan GO WABLAST sekarang? Aplikasi akan ditutup dan dibuka kembali setelah instalasi."))return;const button=document.getElementById("update-now");button.disabled=true;button.textContent="Mengunduh dan memverifikasi…";updateMessage.textContent="Mohon tunggu. Installer akan diverifikasi dengan SHA-256 sebelum dijalankan.";try{await appBridge.DownloadAndInstallUpdate();updateMessage.textContent="Installer dijalankan. Aplikasi akan ditutup untuk proses pembaruan.";}catch(err){updateMessage.textContent=err?.message||String(err);button.disabled=false;button.textContent="Coba lagi";}}
+async function boot(){try{if(!window.go?.main?.App)throw new Error("Bridge Wails tidak tersedia. Jalankan aplikasi desktop GO WABLAST.");appBridge=window.go.main.App;const version=await appBridge.GetAppVersion();versionLabel.textContent=`Versi ${version}`;autoCheck.checked=await appBridge.GetAutoUpdateEnabled();const url=await appBridge.GetDashboardURL();if(url){dashboard.src=url;dashboard.hidden=false;loading.hidden=true;statusText.textContent="Layanan lokal aktif";if(autoCheck.checked)refreshUpdates(false);return;}const message=await appBridge.GetStartupError();if(message)throw new Error(message);setTimeout(boot,600);}catch(err){loading.hidden=true;errorPanel.hidden=false;document.getElementById("error-message").textContent=err?.message||String(err);statusText.textContent="Perlu perhatian";}}
+document.getElementById("check-updates").addEventListener("click",()=>refreshUpdates(true));document.getElementById("check-updates-floating").addEventListener("click",()=>refreshUpdates(true));document.getElementById("update-now").addEventListener("click",installUpdate);document.getElementById("update-later").addEventListener("click",()=>{updateBanner.hidden=true;document.getElementById("update-now").hidden=false;document.getElementById("update-later").textContent="Nanti";});
+autoCheck.addEventListener("change",async()=>{if(!appBridge)return;try{await appBridge.SetAutoUpdateEnabled(autoCheck.checked);}catch(err){autoCheck.checked=!autoCheck.checked;alert(err?.message||String(err));}});
+window.addEventListener("DOMContentLoaded",boot);

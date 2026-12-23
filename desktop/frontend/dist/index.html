@@ -1,32 +1,9 @@
 <!doctype html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <title>GO WABLAST</title>
-  <link rel="stylesheet" href="/app.css">
-</head>
-<body>
-  <main class="shell">
-    <header class="topbar">
-      <div class="brand"><span class="brand-mark">W</span><div><strong>GO WABLAST</strong><small>WhatsApp Business Workspace</small></div></div>
-      <div class="status"><i></i><span id="status">Menyiapkan layanan lokal…</span></div>
-    </header>
-    <section id="loading" class="loading">
-      <div class="spinner"></div>
-      <h1>Menyiapkan GO WABLAST</h1>
-      <p>Menjalankan mesin WhatsApp secara lokal. Proses pertama dapat memerlukan waktu lebih lama.</p>
-    </section>
-    <section id="error" class="error" hidden>
-      <h1>Layanan belum dapat dijalankan</h1>
-      <p id="error-message"></p>
-      <p class="hint">Periksa log backend di folder data pengguna, lalu mulai ulang aplikasi.</p>
-      <button onclick="location.reload()">Coba lagi</button>
-    </section>
-    <iframe id="dashboard" title="GO WABLAST Dashboard" hidden></iframe>
-    <footer><span>Berjalan di perangkat ini</span><span>Wails · Go · Microsoft WebView2</span></footer>
-  </main>
-  <script src="/app.js"></script>
-</body>
-</html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="dark"><title>GO WABLAST</title><link rel="stylesheet" href="/app.css"></head>
+<body><main class="shell">
+<header class="topbar"><div class="brand"><span class="brand-mark">W</span><div><strong>GO WABLAST</strong><small>WhatsApp Business Workspace</small></div></div><div class="header-actions"><span class="status"><i></i><span id="status">Menyiapkan layanan lokal…</span></span><button id="check-updates" class="subtle-button" type="button">Periksa update</button></div></header>
+<section id="update-banner" class="update-banner" hidden aria-live="polite"><div><strong id="update-title">Pembaruan tersedia</strong><p id="update-message">Versi terbaru GO WABLAST tersedia.</p></div><div class="update-actions"><button id="update-now" type="button">Update sekarang</button><button id="update-later" class="subtle-button" type="button">Nanti</button></div></section>
+<section class="update-settings"><button id="check-updates-floating" class="subtle-button" type="button">Periksa update</button><label><input id="auto-check" type="checkbox" checked> Periksa pembaruan Stable otomatis saat aplikasi dibuka</label><span id="version-label">Versi aplikasi</span></section>
+<section id="loading" class="loading"><div class="spinner"></div><h1>Menyiapkan GO WABLAST</h1><p>Menjalankan mesin WhatsApp secara lokal. Proses pertama dapat memerlukan waktu lebih lama.</p></section>
+<section id="error" class="error" hidden><h1>Layanan belum dapat dijalankan</h1><p id="error-message"></p><p class="hint">Periksa log backend di folder data pengguna, lalu mulai ulang aplikasi.</p><button onclick="location.reload()">Coba lagi</button></section>
+<iframe id="dashboard" title="GO WABLAST Dashboard" hidden></iframe><footer><span>Berjalan di perangkat ini</span><span>Wails · Go · Microsoft WebView2</span></footer></main><script src="/app.js"></script></body></html>
