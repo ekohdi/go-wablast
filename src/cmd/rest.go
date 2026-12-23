@@ -380,6 +380,9 @@ func registerUIRoute(apiGroup fiber.Router, ctx context.Context) {
 			c.Type("html")
 			return c.Send(uiasset.FallbackHTML(config.AppVersion, config.AppUIRepo))
 		}
+		if os.Getenv("GO_WABLAST_DESKTOP") == "1" {
+			content = applyDesktopBranding(content)
+		}
 		quoted := `"` + etag + `"`
 		c.Set(fiber.HeaderCacheControl, "no-cache")
 		c.Set(fiber.HeaderETag, quoted)
@@ -389,6 +392,32 @@ func registerUIRoute(apiGroup fiber.Router, ctx context.Context) {
 		c.Type("html")
 		return c.Send(content)
 	})
+}
+
+// applyDesktopBranding replaces the separately maintained gowa-ui wordmark
+// when the dashboard is hosted inside the GO WABLAST Windows desktop shell.
+// It leaves the upstream dashboard bundle and its API routes untouched.
+func applyDesktopBranding(content []byte) []byte {
+	const closingBody = "</body>"
+	html := string(content)
+	if !strings.Contains(html, closingBody) {
+		return content
+	}
+	const script = `<script id="go-wablast-desktop-branding">
+(() => {
+  const apply = () => {
+    if (document.title !== "GO WABLAST") document.title = "GO WABLAST";
+    document.querySelectorAll('img[alt="gowa logo"]').forEach((logo) => {
+      if (!logo.hidden) logo.hidden = true;
+      const label = logo.parentElement?.querySelector("span");
+      if (label && label.textContent !== "GO WABLAST") label.textContent = "GO WABLAST";
+    });
+  };
+  apply();
+  new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>`
+	return []byte(strings.Replace(html, closingBody, script+closingBody, 1))
 }
 
 func newCORSMiddleware() fiber.Handler {

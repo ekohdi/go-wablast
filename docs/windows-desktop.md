@@ -7,7 +7,8 @@ GO WABLAST desktop is a Wails v2 shell around the existing GOWA Go service.
 - Wails owns the native Windows window.
 - Wails uses Microsoft Edge WebView2 on Windows; it does not bundle or launch Google Chrome.
 - The desktop process starts the companion `whatsapp.exe rest` service bound to `127.0.0.1` on an available local port.
-- The GOWA dashboard remains served by the existing backend and is displayed inside the WebView2 window.
+- The companion service is installed with Hidden and System file attributes and starts without a separate console window. Users launch only `GO WABLAST.exe` from the Start menu or desktop shortcut.
+- The GOWA dashboard remains served by the existing backend and is displayed inside the WebView2 window. In desktop mode, its downloaded dashboard wordmark and document title are changed to GO WABLAST; the temporary Wails loading header and footer are hidden once the dashboard loads, avoiding duplicate branding.
 - User data and SQLite files live under the current user's config directory in `GO WABLAST/storages`; they are not written beside the installed binaries.
 
 ## Local development

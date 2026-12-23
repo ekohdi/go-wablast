@@ -25,7 +25,7 @@ UninstallDisplayIcon={app}\GO WABLAST.exe
 
 [Files]
 Source: "{#SourceDir}\GO WABLAST.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\whatsapp.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\whatsapp.exe"; DestDir: "{app}"; Attribs: hidden system; Flags: ignoreversion
 Source: "{#SourceDir}\MicrosoftEdgeWebView2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]

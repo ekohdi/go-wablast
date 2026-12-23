@@ -109,12 +109,14 @@ func (a *App) startBackend() error {
 	_ = listener.Close()
 
 	cmd := exec.Command(backendPath, "rest")
+	configureBackendProcess(cmd)
 	cmd.Dir = dataDir
 	cmd.Env = append(os.Environ(),
 		"APP_HOST=127.0.0.1",
 		"APP_PORT="+strconv.Itoa(port),
 		"APP_UI_ENABLED=true",
 		"APP_UI_AUTO_UPDATE=true",
+		"GO_WABLAST_DESKTOP=1",
 		"APP_TIMEZONE=Asia/Jakarta",
 	)
 	logFile, err := os.OpenFile(filepath.Join(dataDir, "backend.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
