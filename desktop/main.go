@@ -109,6 +109,7 @@ func (a *App) startBackend() error {
 	_ = listener.Close()
 
 	cmd := exec.Command(backendPath, "rest")
+	configureBackendProcess(cmd)
 	cmd.Dir = dataDir
 	cmd.Env = append(os.Environ(),
 		"APP_HOST=127.0.0.1",

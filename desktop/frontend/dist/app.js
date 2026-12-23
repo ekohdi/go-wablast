@@ -2,6 +2,13 @@ const statusText = document.getElementById("status");
 const loading = document.getElementById("loading");
 const errorPanel = document.getElementById("error");
 const dashboard = document.getElementById("dashboard");
+const shell = document.querySelector(".shell");
+
+dashboard.addEventListener("load", () => {
+  shell.classList.add("dashboard-ready");
+  loading.hidden = true;
+  statusText.textContent = "Layanan lokal aktif";
+});
 
 async function boot() {
   try {
@@ -11,8 +18,6 @@ async function boot() {
     if (url) {
       dashboard.src = url;
       dashboard.hidden = false;
-      loading.hidden = true;
-      statusText.textContent = "Layanan lokal aktif";
       return;
     }
     const message = await app.GetStartupError();
