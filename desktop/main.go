@@ -116,6 +116,7 @@ func (a *App) startBackend() error {
 		"APP_PORT="+strconv.Itoa(port),
 		"APP_UI_ENABLED=true",
 		"APP_UI_AUTO_UPDATE=true",
+		"GO_WABLAST_DESKTOP=1",
 		"APP_TIMEZONE=Asia/Jakarta",
 	)
 	logFile, err := os.OpenFile(filepath.Join(dataDir, "backend.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
