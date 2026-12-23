@@ -1,0 +1,97 @@
+name: Windows desktop build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, "desktop/**"]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "packaging/windows/**"
+      - ".github/workflows/windows-desktop.yml"
+  push:
+    branches: [main, "desktop/**"]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "packaging/windows/**"
+      - ".github/workflows/windows-desktop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache: true
+          cache-dependency-path: |
+            src/go.sum
+            desktop/go.mod
+
+      - name: Set up MSYS2 toolchain for CGO
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+
+      - name: Add MinGW to PATH
+        shell: pwsh
+        run: echo "C:\msys64\mingw64\bin" >> $env:GITHUB_PATH
+
+      - name: Build GOWA backend
+        working-directory: src
+        shell: pwsh
+        env:
+          CGO_ENABLED: "1"
+          GOOS: windows
+          GOARCH: amd64
+          CC: gcc
+        run: |
+          New-Item -ItemType Directory -Force ../dist/windows | Out-Null
+          go build -trimpath -ldflags="-s -w" -o ../dist/windows/whatsapp.exe .
+
+      - name: Set up Wails
+        shell: pwsh
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+
+      - name: Build Wails desktop app
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          go mod tidy
+          wails build -clean -webview2 embed -platform windows/amd64
+          Copy-Item "build/bin/GO WABLAST.exe" "../dist/windows/GO WABLAST.exe"
+
+      - name: Download WebView2 Evergreen Bootstrapper
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "dist/windows/MicrosoftEdgeWebView2Setup.exe"
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Package installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/installer | Out-Null
+          iscc "/DAppVersion=0.1.0" "/DSourceDir=$((Resolve-Path 'dist/windows').Path)" "packaging/windows/go-wablast.iss"
+
+      - name: Upload installer and portable files
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-wablast-windows-x64
+          path: |
+            dist/installer/*.exe
+            dist/windows/GO WABLAST.exe
+            dist/windows/whatsapp.exe
+          if-no-files-found: error
+          retention-days: 14
