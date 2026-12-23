@@ -161,10 +161,10 @@ func (a *App) startBackend() error {
 			return fmt.Errorf("WhatsApp service berhenti saat startup (%v); periksa %s", waitErr, filepath.Join(dataDir, "backend.log"))
 		default:
 		}
-		resp, reqErr := client.Get(baseURL + "/")
+		resp, reqErr := client.Get(baseURL + "/health")
 		if reqErr == nil {
 			_ = resp.Body.Close()
-			if resp.StatusCode < 500 {
+			if resp.StatusCode == http.StatusOK {
 				a.mu.Lock()
 				a.backendURL = baseURL
 				a.mu.Unlock()
