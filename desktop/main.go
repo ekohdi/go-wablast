@@ -1,0 +1,156 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+)
+
+//go:embed all:frontend/dist
+var assets embed.FS
+
+type App struct {
+	ctx         context.Context
+	mu          sync.RWMutex
+	backend     *exec.Cmd
+	dashboardURL string
+	startError  string
+	dataDir     string
+}
+
+func NewApp() *App { return &App{} }
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	if err := a.startBackend(); err != nil {
+		a.mu.Lock()
+		a.startError = err.Error()
+		a.mu.Unlock()
+	}
+}
+
+func (a *App) shutdown(context.Context) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.backend != nil && a.backend.Process != nil {
+		_ = a.backend.Process.Kill()
+		_, _ = a.backend.Process.Wait()
+	}
+}
+
+func (a *App) GetDashboardURL() string {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.dashboardURL
+}
+
+func (a *App) GetStartupError() string {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.startError
+}
+
+func (a *App) GetDataDirectory() string { return a.dataDir }
+
+func (a *App) startBackend() error {
+	exe, err := os.Executable()
+	if err != nil { return fmt.Errorf("resolve desktop executable: %w", err) }
+	baseDir := filepath.Dir(exe)
+	backendName := "whatsapp"
+	if runtime.GOOS == "windows" { backendName += ".exe" }
+	backendPath := filepath.Join(baseDir, backendName)
+	if _, err := os.Stat(backendPath); err != nil {
+		return fmt.Errorf("backend %s tidak ditemukan; instal ulang GO WABLAST", backendName)
+	}
+
+	dataDir, err := os.UserConfigDir()
+	if err != nil { return fmt.Errorf("resolve user config directory: %w", err) }
+	dataDir = filepath.Join(dataDir, "GO WABLAST")
+	storageDir := filepath.Join(dataDir, "storages")
+	if err := os.MkdirAll(storageDir, 0o700); err != nil {
+		return fmt.Errorf("create data directory: %w", err)
+	}
+	a.dataDir = dataDir
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil { return fmt.Errorf("reserve local port: %w", err) }
+	port := listener.Addr().(*net.TCPAddr).Port
+	_ = listener.Close()
+
+	cmd := exec.Command(backendPath, "rest")
+	cmd.Dir = dataDir
+	cmd.Env = append(os.Environ(),
+		"APP_HOST=127.0.0.1",
+		"APP_PORT="+strconv.Itoa(port),
+		"APP_UI_ENABLED=true",
+		"APP_UI_AUTO_UPDATE=true",
+		"APP_TIMEZONE=Asia/Jakarta",
+	)
+	logFile, err := os.OpenFile(filepath.Join(dataDir, "backend.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err == nil {
+		cmd.Stdout = logFile
+		cmd.Stderr = logFile
+	} else {
+		cmd.Stdout = io.Discard
+		cmd.Stderr = io.Discard
+	}
+	if err := cmd.Start(); err != nil {
+		if logFile != nil { _ = logFile.Close() }
+		return fmt.Errorf("start WhatsApp service: %w", err)
+	}
+	a.backend = cmd
+	if logFile != nil { go func() { _ = cmd.Wait(); _ = logFile.Close() }() }
+
+	baseURL := fmt.Sprintf("http://127.0.0.1:%d", port)
+	client := &http.Client{Timeout: 1200 * time.Millisecond}
+	deadline := time.Now().Add(90 * time.Second)
+	for time.Now().Before(deadline) {
+		if a.ctx.Err() != nil { return errors.New("startup cancelled") }
+		resp, reqErr := client.Get(baseURL + "/")
+		if reqErr == nil {
+			_ = resp.Body.Close()
+			if resp.StatusCode < 500 {
+				a.mu.Lock()
+				a.dashboardURL = baseURL + "/"
+				a.mu.Unlock()
+				return nil
+			}
+		}
+		if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
+			return fmt.Errorf("WhatsApp service berhenti saat startup; periksa %s", filepath.Join(dataDir, "backend.log"))
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return fmt.Errorf("WhatsApp service belum siap dalam 90 detik; periksa %s", filepath.Join(dataDir, "backend.log"))
+}
+
+func main() {
+	app := NewApp()
+	err := wails.Run(&options.App{
+		Title: "GO WABLAST",
+		Width: 1440,
+		Height: 900,
+		MinWidth: 1024,
+		MinHeight: 680,
+		AssetServer: &assetserver.Options{Assets: assets},
+		OnStartup: app.startup,
+		OnShutdown: app.shutdown,
+		Bind: []interface{}{app},
+	})
+	if err != nil { fmt.Println("GO WABLAST:", err) }
+}
