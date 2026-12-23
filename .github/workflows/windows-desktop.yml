@@ -28,6 +28,112 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate Stable release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache: true
+          cache-dependency-path: |
+            src/go.sum
+            desktop/go.mod
+
+      - name: Set up MSYS2 toolchain for CGO
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+
+      - name: Add MinGW to PATH
+        shell: pwsh
+        run: echo "C:\\msys64\\mingw64\\bin" >> $env:GITHUB_PATH
+
+      - name: Build GOWA backend
+        working-directory: src
+        shell: pwsh
+        env:
+          CGO_ENABLED: "1"
+          GOOS: windows
+          GOARCH: amd64
+          CC: gcc
+        run: |
+          New-Item -ItemType Directory -Force ../dist/windows | Out-Null
+          go build -trimpath -ldflags="-s -w" -o ../dist/windows/whatsapp.exe .
+
+      - name: Set up Wails
+        shell: pwsh
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+
+      - name: Build Wails desktop app
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          go mod tidy
+          go test ./...
+          go vet ./...
+          $version = "0.1.0"
+          if ($env:GITHUB_REF -like "refs/tags/v*") { $version = $env:GITHUB_REF_NAME.Substring(1) }
+          wails build -clean -webview2 embed -platform windows/amd64 -ldflags "-X main.appVersion=$version"
+          Copy-Item "build/bin/GO WABLAST.exe" "../dist/windows/GO WABLAST.exe"
+
+      - name: Download WebView2 Evergreen Bootstrapper
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "dist/windows/MicrosoftEdgeWebView2Setup.exe"
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Package installer and checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/installer | Out-Null
+          $version = "0.1.0"
+          if ($env:GITHUB_REF -like "refs/tags/v*") { $version = $env:GITHUB_REF_NAME.Substring(1) }
+          iscc "/DAppVersion=$version" "/DSourceDir=$((Resolve-Path 'dist/windows').Path)" "packaging/windows/go-wablast.iss"
+          $installer = Get-ChildItem "dist/installer/GO-WABLAST-Setup-$version-x64.exe"
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($installer.Name)" | Set-Content "$($installer.FullName).sha256" -Encoding ascii
+
+      - name: Upload installer and portable files
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-wablast-windows-x64
+          path: |
+            dist/installer/*.exe
+            dist/installer/*.sha256
+            dist/windows/GO WABLAST.exe
+            dist/windows/whatsapp.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-stable-release:
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    needs: build-windows-x64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: go-wablast-windows-x64
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            release-assets/installer/GO-WABLAST-Setup-*.exe
+            release-assets/installer/GO-WABLAST-Setup-*.exe.sha256
+) { throw "Release tag must use Stable semantic version format, for example v0.2.0" }
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
