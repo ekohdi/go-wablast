@@ -21,6 +21,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
+CloseApplications=yes
+RestartApplications=yes
 UninstallDisplayIcon={app}\GO WABLAST.exe
 
 [Files]
@@ -37,4 +39,4 @@ Name: "desktopicon"; Description: "Buat shortcut di Desktop"; GroupDescription: 
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebView2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Memasang Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated
-Filename: "{app}\GO WABLAST.exe"; Description: "Jalankan GO WABLAST"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\GO WABLAST.exe"; Description: "Jalankan GO WABLAST"; Flags: nowait runasoriginaluser
